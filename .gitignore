@@ -1,0 +1,21 @@
+# Configuracao gerada pelo proprio app (contem seus dados)
+config.json
+
+# Historico de uso
+log.txt
+
+# Atalhos do Windows (nao funcionam em outra maquina)
+*.lnk
+
+# Log do registro da tarefa agendada
+registro-tarefa.txt
+
+# Imagem de origem usada para gerar o icone
+icon-original.*
+
+# Lixo do Windows / editores
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
