@@ -8,6 +8,8 @@ Interface escura em **WPF**, ícone na bandeja, limpeza de cache opcional e noti
 
 ![Interface do RamRat](docs/screenshot.png)
 
+**Idioma:** Português (abaixo) · [English](#english)
+
 ## Recursos
 
 - **Libera RAM** usando `EmptyWorkingSet` nos processos que estouraram o working set
@@ -121,6 +123,92 @@ Ele precisa de administrador. Ao ligar, o app oferece reiniciar elevado.
 
 **A notificação aparece como "Windows PowerShell"**
 Rode `registrar-identidade.ps1` para regravar a identidade do app nos atalhos.
+
+## English
+
+Windows tray app that frees RAM automatically when memory usage crosses a configurable
+threshold — without killing processes and without touching the programs you protect.
+Written in **WPF** (Windows PowerShell 5.1 + .NET), with a tray icon, optional system
+cache cleanup and Windows notifications.
+
+The executable and window are named **Auto Otimizador**.
+
+![RamRat UI](docs/screenshot.png)
+
+### Features
+
+- **Frees RAM** with `EmptyWorkingSet` on processes above a minimum working set
+- **Configurable threshold** (default 75%) with a cooldown between cleanups
+- **Optional system cache cleanup** (file cache + standby list + modified list), in the style of Mem Reduct
+- **Windows notification** every time the threshold is hit
+- **Protection list**: never touches games, banking software, browsers or system processes
+- **Starts with Windows as administrator** without a UAC prompt (scheduled task)
+- **Single instance**: opening it again just brings the window back
+- Closing the window **does not quit** — the app keeps running in the tray
+
+### Requirements
+
+- Windows 10 or 11
+- Windows PowerShell 5.1 (ships with Windows)
+- Administrator **only** for the cache cleanup
+
+### Quick start
+
+1. Clone or download the project anywhere
+2. Right-click `registrar-tarefa-admin.ps1` → *Run with PowerShell* (accept the UAC once).
+   This creates the scheduled task **and** the `Auto Otimizador.lnk` shortcut
+3. Double-click `Auto Otimizador.lnk` — the rat icon shows up in the tray
+
+Don't want the scheduled task? Run `Iniciar.vbs` instead: no console window, no admin
+(but cache cleanup stays unavailable).
+
+### Configuration
+
+The app reads `config.json` (created on first run). A ready template is in
+[`config.example.json`](config.example.json).
+
+| Field | Default | Meaning |
+|---|---|---|
+| `LimiteRAMPercent` | `75` | Clean up when RAM usage goes above this (%) |
+| `IntervaloSegundos` | `30` | How often it checks |
+| `CooldownSegundos` | `120` | Minimum wait between automatic cleanups |
+| `OtimizarAutomatico` | `true` | Enables/disables automatic cleanup |
+| `LimparCache` | `false` | Also cleans the system cache (requires admin) |
+| `TamanhoMinimoMB` | `80` | Skips processes smaller than this |
+| `ProcessosProtegidos` | list | Process names that are never touched |
+
+Threshold, automatic mode, cache and autostart can also be changed from the window.
+
+### How it works
+
+**RAM (working set)** — for every process above the minimum size and outside the
+protection list, the app opens a handle with
+`OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_SET_QUOTA)` and calls
+`EmptyWorkingSet`. The system gets back the pages the process reserved but is not
+using. **No process is ever terminated.**
+
+**System cache (optional)** — the same calls Mem Reduct uses:
+
+| Call | Effect |
+|---|---|
+| `SetSystemFileCacheSize(-1, -1, 0)` | empties the file cache |
+| `NtSetSystemInformation(80, 4)` | releases the standby list |
+| `NtSetSystemInformation(80, 3)` | releases the modified list |
+
+Needs the `SeIncreaseQuotaPrivilege` and `SeProfileSingleProcessPrivilege` privileges.
+
+**Administrator without UAC** — a scheduled task (`Auto Otimizador - Elliot`) with
+`RunLevel = Highest` and a logon trigger starts the app already elevated. The
+shortcuts call `Abrir.vbs`, which fires the task through `schtasks /Run`.
+
+### Not on the roadmap
+
+| It does not | Why |
+|---|---|
+| Kill processes | would lose data and could break programs |
+| Touch games, banking or browsers | protection list + fixed system process list |
+| Clean the cache without permission | only with the switch on and admin rights |
+| Lower CPU usage | high CPU means a process is working; the app only reports it |
 
 ## Licença
 
