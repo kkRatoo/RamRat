@@ -30,20 +30,27 @@ Interface escura em **WPF**, ícone na bandeja, limpeza de cache opcional e noti
 
 ## Como usar
 
-1. Baixe ou clone o projeto e coloque a pasta em qualquer lugar
-2. **Duplo clique em `Instalar.cmd`** e aceite o UAC — ele cria a tarefa agendada
-   (início elevado sem UAC) e os atalhos: Área de Trabalho, Menu Iniciar e pasta do app
-3. Duplo clique em **`Auto Otimizador.lnk`** — o ratinho aparece na bandeja
+Tem **um único arquivo pra abrir: `RamRat.cmd`**.
 
-Se preferir fazer na mão, o `Instalar.cmd` só roda isto:
+1. Baixe o ZIP e extraia a pasta em qualquer lugar
+2. Duplo clique em **`RamRat.cmd`** e aceite o UAC (só na primeira vez)
+3. Pronto: ele cria a tarefa agendada (início elevado sem UAC), os atalhos
+   (Área de Trabalho, Menu Iniciar e pasta) e já abre o app
 
-```powershell
-# botão direito no arquivo -> Executar com PowerShell (aceite o UAC)
-.\registrar-tarefa-admin.ps1
-```
+Depois disso, abrir de novo é só clicar em `RamRat.cmd` (ou no atalho
+**Auto Otimizador** da Área de Trabalho). Nessa hora **não pede UAC**: ele só
+verifica que está instalado e abre.
 
-> Não quer tarefa agendada? Rode `Iniciar.vbs` (abre sem janela preta, sem admin).
-> Sem admin, a limpeza de cache fica indisponível.
+### Opções (linha de comando)
+
+| Comando | O que faz |
+|---|---|
+| `RamRat.cmd` | instala se precisar e abre o app |
+| `RamRat.cmd -Instalar` | reinstala a tarefa e os atalhos (ex.: se o otimizador de sistema apagou) |
+| `RamRat.cmd -Remover` | fecha o app e remove tarefa e atalhos (a pasta pode ser apagada depois) |
+
+> Não quer tarefa agendada? Use `app\Iniciar.vbs`: abre sem janela preta e sem
+> admin. Só que aí a limpeza de cache fica indisponível.
 
 ### Atalhos
 
@@ -55,8 +62,8 @@ Se preferir fazer na mão, o `Instalar.cmd` só roda isto:
 
 ## Configuração
 
-O app lê `config.json` (criado sozinho na primeira execução). Modelo pronto em
-[`config.example.json`](config.example.json).
+O app lê `app\config.json` (criado sozinho na primeira execução). Modelo pronto em
+[`app/config.example.json`](app/config.example.json).
 
 | Campo | Padrão | O que faz |
 |---|---|---|
@@ -110,17 +117,20 @@ tarefa via `schtasks /Run`.
 
 ## Estrutura
 
+Só um arquivo é pra você usar. O resto fica dentro de `app\`:
+
 ```
-AutoOtimizador.ps1           app principal (WPF)
-config.example.json          modelo de configuracao
-Instalar.cmd                 instalacao em um clique (tarefa agendada + atalhos)
-Instalar.ps1                 parte elevada do instalador
-Iniciar.vbs                  abre o app sem janela preta
-Abrir.vbs                    abre pela tarefa agendada (elevado)
-registrar-tarefa-admin.ps1   cria a tarefa agendada elevada
-registrar-identidade.ps1     grava AppUserModelID nos atalhos (nome/icone nas notificacoes)
-make-icon.ps1                gera icon.ico / icon.png a partir de uma imagem
-icon.ico / icon.png          icone do app
+RamRat.cmd                   <- o unico que voce abre (instala/abre/remove)
+app\
+  RamRat.ps1                 logica do executor (decide instalar, abrir ou remover)
+  AutoOtimizador.ps1         app principal (WPF)
+  config.example.json        modelo de configuracao
+  Iniciar.vbs                abre o app sem janela preta
+  Abrir.vbs                  abre pela tarefa agendada (elevado)
+  registrar-tarefa-admin.ps1 cria a tarefa agendada elevada
+  registrar-identidade.ps1   grava AppUserModelID nos atalhos (nome/icone nas notificacoes)
+  make-icon.ps1              gera icon.ico / icon.png a partir de uma imagem
+  icon.ico / icon.png        icone do app
 ```
 
 ## O que ele NÃO faz
@@ -135,13 +145,16 @@ icon.ico / icon.png          icone do app
 ## Problemas comuns
 
 **A janela não abre ao clicar no atalho**
-A tarefa agendada pode ter sido removida. Rode `registrar-tarefa-admin.ps1` de novo.
+A tarefa agendada pode ter sido removida. Rode `RamRat.cmd -Instalar`.
+
+**O app abre pedindo UAC toda vez**
+A tarefa agendada sumiu. Rode `RamRat.cmd -Instalar` uma vez (aceite o UAC).
 
 **O switch de cache não fica ligado**
 Ele precisa de administrador. Ao ligar, o app oferece reiniciar elevado.
 
 **A notificação aparece como "Windows PowerShell"**
-Rode `registrar-identidade.ps1` para regravar a identidade do app nos atalhos.
+Rode `RamRat.cmd -Instalar` para regravar os atalhos e a identidade do app.
 
 ## English
 
@@ -174,25 +187,31 @@ The executable and window are named **Auto Otimizador**.
 
 ### Quick start
 
-1. Clone or download the project anywhere
-2. **Double-click `Instalar.cmd`** and accept the UAC prompt — it creates the scheduled
-   task (elevated start without UAC) and the shortcuts: Desktop, Start Menu and app folder
-3. Double-click **`Auto Otimizador.lnk`** — the rat icon shows up in the tray
+There is **one file to open: `RamRat.cmd`**.
 
-Doing it by hand is the same thing:
+1. Download the ZIP and extract it anywhere
+2. **Double-click `RamRat.cmd`** and accept the UAC prompt (first time only)
+3. Done: it creates the scheduled task (elevated start without UAC), the shortcuts
+   (Desktop, Start Menu, app folder) and opens the app
 
-```powershell
-# right-click the file -> Run with PowerShell (accept the UAC once)
-.\registrar-tarefa-admin.ps1
-```
+After that, `RamRat.cmd` (or the **Auto Otimizador** Desktop shortcut) just opens the
+app — **no UAC prompt**, because it checks the install and starts the existing task.
 
-Don't want the scheduled task? Run `Iniciar.vbs` instead: no console window, no admin
+### Command-line options
+
+| Command | What it does |
+|---|---|
+| `RamRat.cmd` | installs if needed, then opens the app |
+| `RamRat.cmd -Instalar` | reinstalls the task and shortcuts |
+| `RamRat.cmd -Remover` | closes the app and removes the task and shortcuts |
+
+Don't want the scheduled task? Run `app\Iniciar.vbs`: no console window, no admin
 (but cache cleanup stays unavailable).
 
 ### Configuration
 
-The app reads `config.json` (created on first run). A ready template is in
-[`config.example.json`](config.example.json).
+The app reads `app\config.json` (created on first run). A ready template is in
+[`app/config.example.json`](app/config.example.json).
 
 | Field | Default | Meaning |
 |---|---|---|
