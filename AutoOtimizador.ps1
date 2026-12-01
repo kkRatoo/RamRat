@@ -524,6 +524,33 @@ $xamlTexto = @'
       </Setter>
     </Style>
 
+    <Style x:Key="LangBtn" TargetType="Button">
+      <Setter Property="Width" Value="28"/>
+      <Setter Property="Height" Value="20"/>
+      <Setter Property="Background" Value="#1E2233"/>
+      <Setter Property="Foreground" Value="#6E7387"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="FontSize" Value="10"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="b" Background="{TemplateBinding Background}" CornerRadius="6">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="b" Property="Background" Value="#2A2E42"/>
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="b" Property="Background" Value="#343A55"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
     <Style x:Key="MainBtn" TargetType="Button">
       <Setter Property="Foreground" Value="White"/>
       <Setter Property="FontSize" Value="14"/>
@@ -719,10 +746,16 @@ $xamlTexto = @'
               Margin="0,16,0,0" Style="{StaticResource MainBtn}"/>
 
       <!-- Rodape -->
-      <StackPanel Grid.Row="5" Margin="0,14,0,0">
-        <TextBlock x:Name="txtStatus" Text="Pronto." Foreground="#5FD08A" FontSize="12"/>
-        <TextBlock x:Name="txtUltima" Text="Ultima limpeza: --" Foreground="#5C6175" FontSize="10.5" Margin="0,4,0,0"/>
-      </StackPanel>
+      <Grid Grid.Row="5" Margin="0,14,0,0">
+        <StackPanel>
+          <TextBlock x:Name="txtStatus" Text="Pronto." Foreground="#5FD08A" FontSize="12"/>
+          <TextBlock x:Name="txtUltima" Text="Ultima limpeza: --" Foreground="#5C6175" FontSize="10.5" Margin="0,4,0,0"/>
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom">
+          <Button x:Name="btnPt" Content="PT" Style="{StaticResource LangBtn}"/>
+          <Button x:Name="btnEn" Content="EN" Style="{StaticResource LangBtn}" Margin="4,0,0,0"/>
+        </StackPanel>
+      </Grid>
 
     </Grid>
   </Border>
@@ -752,8 +785,10 @@ $chkStartup = $win.FindName('chkStartup')
 $btnOtimizar= $win.FindName('btnOtimizar')
 $txtStatus  = $win.FindName('txtStatus')
 $txtUltima  = $win.FindName('txtUltima')
+$btnPt      = $win.FindName('btnPt')
+$btnEn      = $win.FindName('btnEn')
 
-# ---------------- Traducao dos rotulos fixos da janela ----------------
+# ---------------- Idioma: rotulos fixos da janela ----------------
 $script:MapaTexto = @{}
 $script:MapaTexto['RAM em uso']                                    = 'RAM in use'
 $script:MapaTexto['Limpar acima de']                               = 'Clean up above'
@@ -770,26 +805,89 @@ $script:MapaTexto['CPU ']                                          = 'CPU '
 $script:MapaTexto['Processos ']                                    = 'Processes '
 $script:MapaTexto[('LIMPEZA AUTOM' + [char]0xC1 + 'TICA')]         = 'AUTOMATIC CLEANUP'
 
-function Traduzir-Elemento($el) {
+# Guarda o texto original (PT) de cada rotulo: permite alternar nos dois sentidos
+$script:Rotulos = New-Object System.Collections.ArrayList
+$script:IgnorarRotulos = @('txtPercent','txtRam','txtCpu','txtProc','txtLimite',
+                           'txtStatus','txtUltima','btnOtimizar','btnPt','btnEn')
+
+function Coletar-Rotulos($el) {
     if ($null -eq $el) { return }
     try {
-        if ($el -is [System.Windows.Controls.TextBlock]) {
-            $t = [string]$el.Text
-            if ($script:MapaTexto.ContainsKey($t)) { $el.Text = $script:MapaTexto[$t] }
-        } elseif ($el -is [System.Windows.Controls.ContentControl]) {
-            $c = $el.Content
-            if ($c -is [string] -and $script:MapaTexto.ContainsKey($c)) { $el.Content = $script:MapaTexto[$c] }
+        $nome = ''
+        if ($el -is [System.Windows.FrameworkElement]) { $nome = [string]$el.Name }
+        if (-not $script:IgnorarRotulos.Contains($nome)) {
+            if ($el -is [System.Windows.Controls.TextBlock]) {
+                $t = [string]$el.Text
+                if ($t) { [void]$script:Rotulos.Add([pscustomobject]@{ Obj = $el; Tipo = 'Text'; Pt = $t }) }
+            } elseif ($el -is [System.Windows.Controls.ContentControl]) {
+                $c = $el.Content
+                if ($c -is [string] -and $c) {
+                    [void]$script:Rotulos.Add([pscustomobject]@{ Obj = $el; Tipo = 'Content'; Pt = $c })
+                }
+            }
         }
     } catch { }
 
     try {
         foreach ($filho in [System.Windows.LogicalTreeHelper]::GetChildren($el)) {
-            Traduzir-Elemento $filho
+            Coletar-Rotulos $filho
         }
     } catch { }
 }
 
-if ($script:Idioma -eq 'en') { Traduzir-Elemento $win }
+function Aplicar-Rotulos {
+    foreach ($r in $script:Rotulos) {
+        $texto = $r.Pt
+        if ($script:Idioma -eq 'en' -and $script:MapaTexto.ContainsKey($r.Pt)) {
+            $texto = $script:MapaTexto[$r.Pt]
+        }
+        try {
+            if ($r.Tipo -eq 'Text') { $r.Obj.Text = $texto } else { $r.Obj.Content = $texto }
+        } catch { }
+    }
+
+    # Destaque do idioma ativo (PT / EN no rodape)
+    try {
+        if ($script:Idioma -eq 'en') {
+            $btnEn.Foreground = $corBranco; $btnEn.FontWeight = 'SemiBold'
+            $btnPt.Foreground = $corCinza;  $btnPt.FontWeight = 'Normal'
+        } else {
+            $btnPt.Foreground = $corBranco; $btnPt.FontWeight = 'SemiBold'
+            $btnEn.Foreground = $corCinza;  $btnEn.FontWeight = 'Normal'
+        }
+    } catch { }
+}
+
+function Aplicar-Idioma {
+    Aplicar-Rotulos
+
+    try {
+        $miAbrir.Text = (L 'Abrir' 'Open')
+        $miOtim.Text  = (L 'Otimizar agora' 'Optimize now')
+        $miSair.Text  = (L 'Sair' 'Exit')
+    } catch { }
+
+    try { $btnOtimizar.Content = (L 'Otimizar agora' 'Optimize now') } catch { }
+
+    if ($script:UltimaData) {
+        $txtUltima.Text = (L 'Ultima limpeza: ' 'Last cleanup: ') + $script:UltimaData.ToString('dd/MM/yyyy HH:mm:ss')
+    } else {
+        $txtUltima.Text = (L 'Ultima limpeza: --' 'Last cleanup: --')
+    }
+    $txtStatus.Text = (L 'Pronto.' 'Ready.')
+}
+
+function Mudar-Idioma([string]$novo) {
+    $script:Idioma = $novo
+    try {
+        $script:Config | Add-Member -NotePropertyName Idioma -NotePropertyValue $novo -Force
+        Save-Config
+    } catch { }
+    Aplicar-Idioma
+    Write-Log "Idioma alterado para: $novo"
+}
+
+Coletar-Rotulos $win
 
 # ---------------- Icones ----------------
 # Janela/taskbar: usa o PNG (o ICO com frames PNG pode falhar no WPF do .NET 4.8)
@@ -813,6 +911,7 @@ $corCinza   = New-Object System.Windows.Media.SolidColorBrush ([System.Windows.M
 
 # ---------------- Estado da UI ----------------
 $script:ValorLimite = [int]$script:Config.LimiteRAMPercent
+$script:UltimaData = $null
 $txtLimite.Text = "$($script:ValorLimite)%"
 $chkAuto.IsChecked = [bool]$script:Config.OtimizarAutomatico
 $chkCache.IsChecked = [bool]$script:Config.LimparCache
@@ -870,7 +969,8 @@ function AtualizarUI {
             if ($r) {
                 $txtStatus.Text = $r.Mensagem
                 $txtStatus.Foreground = $corVerde
-                $txtUltima.Text = (L 'Ultima limpeza: ' 'Last cleanup: ') + (Get-Date).ToString('dd/MM/yyyy HH:mm:ss')
+                $script:UltimaData = Get-Date
+                $txtUltima.Text = (L 'Ultima limpeza: ' 'Last cleanup: ') + $script:UltimaData.ToString('dd/MM/yyyy HH:mm:ss')
                 $corpo = (("{0}`n" + (L 'RAM agora: {1}%' 'RAM now: {1}%')) -f $r.Mensagem, (Num $r.Ram.Percent '{0:0.0}'))
                 Notificar (L 'Limite de RAM atingido' 'RAM limit reached') $corpo 'aviso'
             }
@@ -894,7 +994,8 @@ $btnOtimizar.Add_Click({
     if ($r) {
         $txtStatus.Text = $r.Mensagem
         $txtStatus.Foreground = $corVerde
-        $txtUltima.Text = (L 'Ultima limpeza: ' 'Last cleanup: ') + (Get-Date).ToString('dd/MM/yyyy HH:mm:ss')
+        $script:UltimaData = Get-Date
+        $txtUltima.Text = (L 'Ultima limpeza: ' 'Last cleanup: ') + $script:UltimaData.ToString('dd/MM/yyyy HH:mm:ss')
         Notificar (L 'Otimizacao concluida' 'Optimization complete') $r.Mensagem 'info'
     } else {
         $txtStatus.Text = (L 'Nao foi possivel ler a memoria.' 'Could not read memory usage.')
@@ -961,6 +1062,14 @@ $chkStartup.Add_Click({
     Set-Startup ([bool]$chkStartup.IsChecked)
 })
 
+# ---------------- Botoes de idioma ----------------
+$btnPt.Add_Click({
+    if ($script:Idioma -ne 'pt') { Mudar-Idioma 'pt' }
+})
+$btnEn.Add_Click({
+    if ($script:Idioma -ne 'en') { Mudar-Idioma 'en' }
+})
+
 $win.Add_Closing({
     param($s, $e)
     if (-not $script:Saindo) {
@@ -1020,7 +1129,8 @@ $miOtim.Add_Click({
     if ($r) {
         $txtStatus.Text = $r.Mensagem
         $txtStatus.Foreground = $corVerde
-        $txtUltima.Text = (L 'Ultima limpeza: ' 'Last cleanup: ') + (Get-Date).ToString('dd/MM/yyyy HH:mm:ss')
+        $script:UltimaData = Get-Date
+        $txtUltima.Text = (L 'Ultima limpeza: ' 'Last cleanup: ') + $script:UltimaData.ToString('dd/MM/yyyy HH:mm:ss')
     }
 })
 $miSair.Add_Click({
@@ -1045,6 +1155,7 @@ $timerShow.Start()
 # Application com OnExplicitShutdown: fechar/esconder a janela NAO encerra o app
 $script:App = New-Object System.Windows.Application
 $script:App.ShutdownMode = [System.Windows.ShutdownMode]::OnExplicitShutdown
+Aplicar-Idioma
 AtualizarUI
 [void]$script:App.Run($win)
 

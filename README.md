@@ -17,6 +17,7 @@ Interface escura em **WPF**, ícone na bandeja, limpeza de cache opcional e noti
 - **Limpeza de cache opcional** (cache de arquivos + lista standby + lista modificada), no estilo do Mem Reduct
 - **Notificação** no Windows toda vez que o limite é atingido
 - **Lista de proteção**: nunca mexe em jogos, bancos, navegador ou processos do sistema
+- **Interface em português ou inglês**: botões **PT / EN** na janela, troca na hora
 - **Inicia com o Windows** como administrador, sem pedir UAC (tarefa agendada)
 - **Instância única**: abrir de novo só traz a janela de volta
 - Fechar a janela **não encerra** o app — ele continua na bandeja
@@ -72,14 +73,16 @@ Também dá para mudar limite, automático, cache e inicialização direto na ja
 
 ### Idioma
 
-A interface sai em **português** por padrão. Para inglês, edite `config.json`:
+A interface sai em **português** por padrão. No canto inferior direito da janela
+tem dois botões — **PT** e **EN** — e a troca é na hora, sem reiniciar: muda a janela,
+o menu do ratinho, as notificações, o formato dos números (`63,0` ↔ `63.0`) e fica
+salvo para a próxima vez.
+
+Também dá para fixar direto no `config.json`:
 
 ```json
 "Idioma": "en"
 ```
-
-Vale para a janela, o menu do ratinho, as notificações e as mensagens de status.
-Depois de mudar, clique com o botão direito no ratinho → **Sair** e abra de novo.
 
 ## Como funciona
 
@@ -158,6 +161,7 @@ The executable and window are named **Auto Otimizador**.
 - **Optional system cache cleanup** (file cache + standby list + modified list), in the style of Mem Reduct
 - **Windows notification** every time the threshold is hit
 - **Protection list**: never touches games, banking software, browsers or system processes
+- **Portuguese or English interface**: **PT / EN** buttons in the window, switched live
 - **Starts with Windows as administrator** without a UAC prompt (scheduled task)
 - **Single instance**: opening it again just brings the window back
 - Closing the window **does not quit** — the app keeps running in the tray
@@ -203,10 +207,11 @@ The app reads `config.json` (created on first run). A ready template is in
 
 Threshold, automatic mode, cache and autostart can also be changed from the window.
 
-**Language:** the interface is **Portuguese by default**. To switch to English, edit
-`config.json` and set `"Idioma": "en"`, then exit (right-click the tray icon → *Exit*)
-and start it again. It applies to the window, tray menu, notifications and status
-messages.
+**Language:** the interface is **Portuguese by default**. The **PT** and **EN** buttons
+in the bottom-right corner switch it instantly — window, tray menu, notifications,
+number format (`63,0` ↔ `63.0`) — and the choice is saved for the next run.
+
+To pin it in advance, edit `config.json`: `"Idioma": "en"`.
 
 ### How it works
 
