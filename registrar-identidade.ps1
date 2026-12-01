@@ -105,6 +105,12 @@ New-AppShortcut (Join-Path $startMenu 'Auto Otimizador.lnk')
 # 2) Atalho na pasta do app
 New-AppShortcut (Join-Path $dir 'Auto Otimizador.lnk')
 
+# 3) Atalho na Area de Trabalho (util para quem baixou o ZIP)
+$desktop = [Environment]::GetFolderPath('Desktop')
+if ($desktop -and (Test-Path $desktop)) {
+    New-AppShortcut (Join-Path $desktop 'Auto Otimizador.lnk')
+}
+
 ""
 "--- Conferindo AUMID gravado ---"
 "Menu Iniciar: " + [ShortcutProps]::GetAumid((Join-Path $startMenu 'Auto Otimizador.lnk'))

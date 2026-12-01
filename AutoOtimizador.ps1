@@ -124,6 +124,7 @@ try { [void][AppId]::SetCurrentProcessExplicitAppUserModelID('Elliot.AutoOtimiza
 
 # ---------------- Config padrao ----------------
 $script:DefaultConfig = [ordered]@{
+    Idioma              = 'pt'
     LimiteRAMPercent    = 80
     IntervaloSegundos   = 30
     CooldownSegundos    = 120
@@ -164,6 +165,10 @@ function Get-Config {
                 if ($null -eq $c.LimparCache) {
                     $c | Add-Member -NotePropertyName LimparCache -NotePropertyValue $false -Force
                 }
+                # Configs antigas nao tem o campo de idioma
+                if (-not $c.PSObject.Properties.Match('Idioma').Count) {
+                    $c | Add-Member -NotePropertyName Idioma -NotePropertyValue 'pt' -Force
+                }
                 return $c
             }
         } catch { }
@@ -184,6 +189,22 @@ function Write-Log([string]$texto) {
         $l = @(Get-Content $script:LogPath -ErrorAction SilentlyContinue)
         if ($l.Count -gt 800) { $l | Select-Object -Last 500 | Set-Content $script:LogPath -Encoding UTF8 }
     } catch { }
+}
+
+# ---------------- Idioma ----------------
+# 'pt' (padrao) ou 'en'. Definido em config.json -> "Idioma".
+$script:Idioma = 'pt'
+
+function L([string]$pt, [string]$en) {
+    if ($script:Idioma -eq 'en') { return $en }
+    return $pt
+}
+
+function Num([double]$valor, [string]$formato) {
+    # Formata sempre igual, independente da cultura do Windows
+    $s = [string]::Format([System.Globalization.CultureInfo]::InvariantCulture, $formato, $valor)
+    if ($script:Idioma -eq 'en') { return $s }
+    return $s.Replace('.', ',')
 }
 
 function Get-Ram {
@@ -262,9 +283,9 @@ function Invoke-Limpeza {
 
     $cacheInfo = ''
     if ($script:Config.LimparCache) {
-        if (Invoke-LimpezaCache) { $cacheInfo = ', cache limpo' }
-        elseif (-not $script:IsAdmin) { $cacheInfo = ', cache sem admin' }
-        else { $cacheInfo = ', cache falhou' }
+        if (Invoke-LimpezaCache) { $cacheInfo = (L ', cache limpo' ', cache cleaned') }
+        elseif (-not $script:IsAdmin) { $cacheInfo = (L ', cache sem admin' ', cache skipped (no admin)') }
+        else { $cacheInfo = (L ', cache falhou' ', cache failed') }
     }
 
     Start-Sleep -Milliseconds 1200
@@ -272,7 +293,7 @@ function Invoke-Limpeza {
     $difPercent = [math]::Max(0, $antes.Percent - $depois.Percent)
     $liberado = [math]::Round(($difPercent / 100) * $depois.TotalGB, 2)
 
-    $msg = "Limpeza: {0} processos, {1} GB liberados{2}" -f $ok, $liberado, $cacheInfo
+    $msg = ((L 'Limpeza: {0} processos, {1} GB liberados{2}' 'Cleanup: {0} processes, {1} GB freed{2}') -f $ok, (Num $liberado '{0:0.00}'), $cacheInfo)
     Write-Log ("{0} | RAM {1}% -> {2}%" -f $msg, $antes.Percent, $depois.Percent)
 
     [pscustomobject]@{ Ok = $ok; Negado = $negado; LiberadoGB = $liberado; Ram = $depois; Mensagem = $msg }
@@ -356,13 +377,16 @@ function Esconder-Janela {
     Write-Log 'Janela escondida (continua na bandeja)'
     if (-not $script:AvisouBandeja) {
         $script:AvisouBandeja = $true
-        Notificar 'Auto Otimizador' 'Continua rodando na bandeja. Clique no ratinho para abrir.' 'info'
+        Notificar 'Auto Otimizador' (L 'Continua rodando na bandeja. Clique no ratinho para abrir.' 'Still running in the tray. Click the rat icon to open.') 'info'
     }
 }
 
 # ---------------- Estado ----------------
 $script:IsAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 $script:Config = Get-Config
+
+# Idioma da interface: config -> "Idioma": "pt" (padrao) ou "en"
+if ("$($script:Config.Idioma)".ToLower().StartsWith('en')) { $script:Idioma = 'en' } else { $script:Idioma = 'pt' }
 
 # ---------------- Instancia unica ----------------
 $script:MutexName     = 'Global\Elliot.AutoOtimizador.Mutex'
@@ -729,6 +753,44 @@ $btnOtimizar= $win.FindName('btnOtimizar')
 $txtStatus  = $win.FindName('txtStatus')
 $txtUltima  = $win.FindName('txtUltima')
 
+# ---------------- Traducao dos rotulos fixos da janela ----------------
+$script:MapaTexto = @{}
+$script:MapaTexto['RAM em uso']                                    = 'RAM in use'
+$script:MapaTexto['Limpar acima de']                               = 'Clean up above'
+$script:MapaTexto['Limpeza automatica']                            = 'Automatic cleanup'
+$script:MapaTexto['Age quando a RAM passar do limite']              = 'Acts when RAM goes above the limit'
+$script:MapaTexto['Limpar cache do sistema']                       = 'Clean system cache'
+$script:MapaTexto['Cache de arquivos + lista standby (admin)']     = 'File cache + standby list (admin)'
+$script:MapaTexto['Iniciar com o Windows']                         = 'Start with Windows'
+$script:MapaTexto['Abre junto com o sistema']                      = 'Runs together with the system'
+$script:MapaTexto['Otimizar agora']                                = 'Optimize now'
+$script:MapaTexto['Pronto.']                                       = 'Ready.'
+$script:MapaTexto['Ultima limpeza: --']                            = 'Last cleanup: --'
+$script:MapaTexto['CPU ']                                          = 'CPU '
+$script:MapaTexto['Processos ']                                    = 'Processes '
+$script:MapaTexto[('LIMPEZA AUTOM' + [char]0xC1 + 'TICA')]         = 'AUTOMATIC CLEANUP'
+
+function Traduzir-Elemento($el) {
+    if ($null -eq $el) { return }
+    try {
+        if ($el -is [System.Windows.Controls.TextBlock]) {
+            $t = [string]$el.Text
+            if ($script:MapaTexto.ContainsKey($t)) { $el.Text = $script:MapaTexto[$t] }
+        } elseif ($el -is [System.Windows.Controls.ContentControl]) {
+            $c = $el.Content
+            if ($c -is [string] -and $script:MapaTexto.ContainsKey($c)) { $el.Content = $script:MapaTexto[$c] }
+        }
+    } catch { }
+
+    try {
+        foreach ($filho in [System.Windows.LogicalTreeHelper]::GetChildren($el)) {
+            Traduzir-Elemento $filho
+        }
+    } catch { }
+}
+
+if ($script:Idioma -eq 'en') { Traduzir-Elemento $win }
+
 # ---------------- Icones ----------------
 # Janela/taskbar: usa o PNG (o ICO com frames PNG pode falhar no WPF do .NET 4.8)
 if (Test-Path $script:PngPath) {
@@ -757,7 +819,7 @@ $chkCache.IsChecked = [bool]$script:Config.LimparCache
 $chkStartup.IsChecked = Get-StartupAtivo
 
 if ($script:Config.LimparCache -and -not $script:IsAdmin) {
-    $txtStatus.Text = 'Cache ligado, mas sem admin. Clique no switch para reiniciar elevado.'
+    $txtStatus.Text = (L 'Cache ligado, mas sem admin. Clique no switch para reiniciar elevado.' 'Cache enabled but no admin rights. Click the switch to restart elevated.')
     $txtStatus.Foreground = $corAmarelo
     Write-Log 'Aviso: LimparCache ligado, mas sem privilegios de admin'
 }
@@ -767,8 +829,8 @@ function AtualizarUI {
     $ram = Get-Ram
     if (-not $ram) { return }
 
-    $txtPercent.Text = ('{0:0.0}' -f $ram.Percent).Replace('.', ',')
-    $txtRam.Text     = ('{0:0.00} / {1:0.00} GB' -f $ram.UsadaGB, $ram.TotalGB).Replace('.', ',')
+    $txtPercent.Text = Num $ram.Percent '{0:0.0}'
+    $txtRam.Text     = (Num $ram.UsadaGB '{0:0.00}') + ' / ' + (Num $ram.TotalGB '{0:0.00}') + ' GB'
 
     $largura = $barTrack.ActualWidth
     if ($largura -gt 0) {
@@ -801,15 +863,16 @@ function AtualizarUI {
             $ram.Percent -ge $script:ValorLimite -and
             (Get-Date) -ge $script:ProximaAuto) {
 
-            $txtStatus.Text = 'Limite atingido. Limpando...'
+            $txtStatus.Text = (L 'Limite atingido. Limpando...' 'Limit reached. Cleaning up...')
             $txtStatus.Foreground = $corAmarelo
 
             $r = Invoke-Limpeza
             if ($r) {
                 $txtStatus.Text = $r.Mensagem
                 $txtStatus.Foreground = $corVerde
-                $txtUltima.Text = 'Ultima limpeza: ' + (Get-Date).ToString('dd/MM/yyyy HH:mm:ss')
-                Notificar 'Limite de RAM atingido' ("{0}`nRAM agora: {1}%" -f $r.Mensagem, $r.Ram.Percent) 'aviso'
+                $txtUltima.Text = (L 'Ultima limpeza: ' 'Last cleanup: ') + (Get-Date).ToString('dd/MM/yyyy HH:mm:ss')
+                $corpo = (("{0}`n" + (L 'RAM agora: {1}%' 'RAM now: {1}%')) -f $r.Mensagem, (Num $r.Ram.Percent '{0:0.0}'))
+                Notificar (L 'Limite de RAM atingido' 'RAM limit reached') $corpo 'aviso'
             }
             $script:ProximaAuto = (Get-Date).AddSeconds([int]$script:Config.CooldownSegundos)
         }
@@ -826,18 +889,18 @@ $btnClose.Add_Click({ Esconder-Janela })
 
 $btnOtimizar.Add_Click({
     $btnOtimizar.IsEnabled = $false
-    $btnOtimizar.Content = 'Limpando...'
+    $btnOtimizar.Content = (L 'Limpando...' 'Cleaning up...')
     $r = Invoke-Limpeza
     if ($r) {
         $txtStatus.Text = $r.Mensagem
         $txtStatus.Foreground = $corVerde
-        $txtUltima.Text = 'Ultima limpeza: ' + (Get-Date).ToString('dd/MM/yyyy HH:mm:ss')
-        Notificar 'Otimizacao concluida' $r.Mensagem 'info'
+        $txtUltima.Text = (L 'Ultima limpeza: ' 'Last cleanup: ') + (Get-Date).ToString('dd/MM/yyyy HH:mm:ss')
+        Notificar (L 'Otimizacao concluida' 'Optimization complete') $r.Mensagem 'info'
     } else {
-        $txtStatus.Text = 'Nao foi possivel ler a memoria.'
+        $txtStatus.Text = (L 'Nao foi possivel ler a memoria.' 'Could not read memory usage.')
         $txtStatus.Foreground = $corAlerta
     }
-    $btnOtimizar.Content = 'Otimizar agora'
+    $btnOtimizar.Content = (L 'Otimizar agora' 'Optimize now')
     $btnOtimizar.IsEnabled = $true
 })
 
@@ -864,7 +927,7 @@ $chkAuto.Add_Click({
 $chkCache.Add_Click({
     if ($chkCache.IsChecked -and -not $script:IsAdmin) {
         $res = [System.Windows.Forms.MessageBox]::Show(
-            "Limpar o cache do sistema exige privilegios de administrador.`n`nReiniciar o app como administrador agora?",
+            (L "Limpar o cache do sistema exige privilegios de administrador.`n`nReiniciar o app como administrador agora?" "Cleaning the system cache requires administrator rights.`n`nRestart the app as administrator now?"),
             'Auto Otimizador', 'YesNo', 'Question')
         if ($res -eq 'Yes') {
             # ja deixa ligado no config: ao reiniciar elevado o switch volta marcado
@@ -881,7 +944,7 @@ $chkCache.Add_Click({
                 $tray.Visible = $true
                 $script:Config.LimparCache = $false
                 Save-Config
-                [System.Windows.Forms.MessageBox]::Show('Nao foi possivel reiniciar como administrador.', 'Auto Otimizador')
+                [System.Windows.Forms.MessageBox]::Show((L 'Nao foi possivel reiniciar como administrador.' 'Could not restart as administrator.'), 'Auto Otimizador')
             }
         } else {
             $chkCache.IsChecked = $false
@@ -934,9 +997,9 @@ function Notificar([string]$titulo, [string]$texto, [string]$tipo) {
 }
 
 $menu = New-Object System.Windows.Forms.ContextMenuStrip
-$miAbrir = $menu.Items.Add('Abrir')
-$miOtim  = $menu.Items.Add('Otimizar agora')
-$miSair  = $menu.Items.Add('Sair')
+$miAbrir = $menu.Items.Add((L 'Abrir' 'Open'))
+$miOtim  = $menu.Items.Add((L 'Otimizar agora' 'Optimize now'))
+$miSair  = $menu.Items.Add((L 'Sair' 'Exit'))
 $tray.ContextMenuStrip = $menu
 
 function Mostrar-Janela {
@@ -957,7 +1020,7 @@ $miOtim.Add_Click({
     if ($r) {
         $txtStatus.Text = $r.Mensagem
         $txtStatus.Foreground = $corVerde
-        $txtUltima.Text = 'Ultima limpeza: ' + (Get-Date).ToString('dd/MM/yyyy HH:mm:ss')
+        $txtUltima.Text = (L 'Ultima limpeza: ' 'Last cleanup: ') + (Get-Date).ToString('dd/MM/yyyy HH:mm:ss')
     }
 })
 $miSair.Add_Click({

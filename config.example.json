@@ -1,5 +1,6 @@
 {
     "_ajuda": "Modelo de configuracao. Copie para config.json e ajuste os valores.",
+    "Idioma": "pt",
     "LimiteRAMPercent": 75,
     "IntervaloSegundos": 30,
     "CooldownSegundos": 120,

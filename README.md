@@ -30,14 +30,16 @@ Interface escura em **WPF**, ícone na bandeja, limpeza de cache opcional e noti
 ## Como usar
 
 1. Baixe ou clone o projeto e coloque a pasta em qualquer lugar
-2. Instale a inicialização elevada (cria a tarefa agendada **e** o atalho `Auto Otimizador.lnk`):
-
-   ```powershell
-   # botão direito no arquivo -> Executar com PowerShell (aceite o UAC)
-   .\registrar-tarefa-admin.ps1
-   ```
-
+2. **Duplo clique em `Instalar.cmd`** e aceite o UAC — ele cria a tarefa agendada
+   (início elevado sem UAC) e os atalhos: Área de Trabalho, Menu Iniciar e pasta do app
 3. Duplo clique em **`Auto Otimizador.lnk`** — o ratinho aparece na bandeja
+
+Se preferir fazer na mão, o `Instalar.cmd` só roda isto:
+
+```powershell
+# botão direito no arquivo -> Executar com PowerShell (aceite o UAC)
+.\registrar-tarefa-admin.ps1
+```
 
 > Não quer tarefa agendada? Rode `Iniciar.vbs` (abre sem janela preta, sem admin).
 > Sem admin, a limpeza de cache fica indisponível.
@@ -57,6 +59,7 @@ O app lê `config.json` (criado sozinho na primeira execução). Modelo pronto e
 
 | Campo | Padrão | O que faz |
 |---|---|---|
+| `Idioma` | `pt` | Idioma da interface: `pt` ou `en` (também muda números, ex.: `61,9` vs `62.2`) |
 | `LimiteRAMPercent` | `75` | Limpa quando a RAM passar disso (%) |
 | `IntervaloSegundos` | `30` | De quanto em quanto tempo verifica |
 | `CooldownSegundos` | `120` | Espera mínima entre limpezas automáticas |
@@ -66,6 +69,17 @@ O app lê `config.json` (criado sozinho na primeira execução). Modelo pronto e
 | `ProcessosProtegidos` | lista | Nomes de processos que nunca serão tocados |
 
 Também dá para mudar limite, automático, cache e inicialização direto na janela.
+
+### Idioma
+
+A interface sai em **português** por padrão. Para inglês, edite `config.json`:
+
+```json
+"Idioma": "en"
+```
+
+Vale para a janela, o menu do ratinho, as notificações e as mensagens de status.
+Depois de mudar, clique com o botão direito no ratinho → **Sair** e abra de novo.
 
 ## Como funciona
 
@@ -96,6 +110,8 @@ tarefa via `schtasks /Run`.
 ```
 AutoOtimizador.ps1           app principal (WPF)
 config.example.json          modelo de configuracao
+Instalar.cmd                 instalacao em um clique (tarefa agendada + atalhos)
+Instalar.ps1                 parte elevada do instalador
 Iniciar.vbs                  abre o app sem janela preta
 Abrir.vbs                    abre pela tarefa agendada (elevado)
 registrar-tarefa-admin.ps1   cria a tarefa agendada elevada
@@ -133,7 +149,7 @@ cache cleanup and Windows notifications.
 
 The executable and window are named **Auto Otimizador**.
 
-![RamRat UI](docs/screenshot.png)
+![RamRat UI](docs/screenshot-en.png)
 
 ### Features
 
@@ -155,9 +171,16 @@ The executable and window are named **Auto Otimizador**.
 ### Quick start
 
 1. Clone or download the project anywhere
-2. Right-click `registrar-tarefa-admin.ps1` → *Run with PowerShell* (accept the UAC once).
-   This creates the scheduled task **and** the `Auto Otimizador.lnk` shortcut
-3. Double-click `Auto Otimizador.lnk` — the rat icon shows up in the tray
+2. **Double-click `Instalar.cmd`** and accept the UAC prompt — it creates the scheduled
+   task (elevated start without UAC) and the shortcuts: Desktop, Start Menu and app folder
+3. Double-click **`Auto Otimizador.lnk`** — the rat icon shows up in the tray
+
+Doing it by hand is the same thing:
+
+```powershell
+# right-click the file -> Run with PowerShell (accept the UAC once)
+.\registrar-tarefa-admin.ps1
+```
 
 Don't want the scheduled task? Run `Iniciar.vbs` instead: no console window, no admin
 (but cache cleanup stays unavailable).
@@ -169,6 +192,7 @@ The app reads `config.json` (created on first run). A ready template is in
 
 | Field | Default | Meaning |
 |---|---|---|
+| `Idioma` | `pt` | Interface language: `pt` or `en` (also switches number format) |
 | `LimiteRAMPercent` | `75` | Clean up when RAM usage goes above this (%) |
 | `IntervaloSegundos` | `30` | How often it checks |
 | `CooldownSegundos` | `120` | Minimum wait between automatic cleanups |
@@ -178,6 +202,11 @@ The app reads `config.json` (created on first run). A ready template is in
 | `ProcessosProtegidos` | list | Process names that are never touched |
 
 Threshold, automatic mode, cache and autostart can also be changed from the window.
+
+**Language:** the interface is **Portuguese by default**. To switch to English, edit
+`config.json` and set `"Idioma": "en"`, then exit (right-click the tray icon → *Exit*)
+and start it again. It applies to the window, tray menu, notifications and status
+messages.
 
 ### How it works
 
