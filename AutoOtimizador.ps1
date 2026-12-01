@@ -139,7 +139,7 @@ $script:DefaultConfig = [ordered]@{
         'pbsvc', 'pbsvca', 'pnkbstra', 'easyanticheat', 'beservice',
         'razer synapse', 'razercentral', 'rzaction', 'cortex',
         'armoury', 'lightingservice',
-        # Adicione aqui os modulos de seguranca do seu banco (ex.: GAS Tecnologia, Warsaw)
+        # Adicione aqui os modulos de seguranca do seu banco ou programa
         'core',
         'mysqld', 'mysql', 'wsl', 'wslhost', 'vmmem', 'w3wp', 'msmq', 'vmcompute',
         'opencode', 'node', 'code', 'wscript', 'cscript'
