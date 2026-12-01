@@ -4,6 +4,9 @@ config.json
 # Historico de uso
 log.txt
 
+# Diagnostico do RamRat.cmd
+launcher.log
+
 # Atalhos do Windows (nao funcionam em outra maquina)
 *.lnk
 

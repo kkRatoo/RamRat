@@ -144,8 +144,14 @@ app\
 
 ## Problemas comuns
 
+**A janela preta pisca e não abre nada**
+O `RamRat.cmd` grava tudo o que tentou em `app\launcher.log`. Se algo falhar, ele
+mostra uma caixa de aviso em vez de fechar calado. Rode `RamRat.cmd -Instalar`
+para recriar a tarefa e os atalhos.
+
 **A janela não abre ao clicar no atalho**
-A tarefa agendada pode ter sido removida. Rode `RamRat.cmd -Instalar`.
+A tarefa agendada pode ter sido removida (ou aponta para uma pasta que você moveu
+ou apagou). Rode `RamRat.cmd -Instalar`.
 
 **O app abre pedindo UAC toda vez**
 A tarefa agendada sumiu. Rode `RamRat.cmd -Instalar` uma vez (aceite o UAC).
